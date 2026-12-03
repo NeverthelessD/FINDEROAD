@@ -927,19 +927,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         after(2.5) {
             self.evalJS("document.querySelectorAll('#tbody .row').length") { v in
                 r["videoRows"] = (v as? NSNumber)?.intValue ?? -1
-                // 끌어서 옮기기 시험용: 첫 줄 · 첫 '보낼 곳'의 화면 위치 (맥 화면 좌표, 왼쪽 위 기준)
-                self.evalJS("(()=>{const c=(el)=>{if(!el)return null;const b=el.getBoundingClientRect();return [b.left+Math.min(b.width/2,120),b.top+b.height/2]};return JSON.stringify({from:c(document.querySelector('#tbody .row')),to:c(document.querySelector('[data-dest]'))})})()") { v in
-                    if let str = v as? String, let d = str.data(using: .utf8), let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any] {
-                        let primaryH = NSScreen.screens.first?.frame.height ?? 0
-                        for key in ["from", "to"] {
-                            guard let a = o[key] as? [NSNumber], a.count == 2 else { continue }
-                            let vp = NSPoint(x: a[0].doubleValue, y: self.web.isFlipped ? a[1].doubleValue : Double(self.web.bounds.height) - a[1].doubleValue)
-                            let wp = self.web.convert(vp, to: nil)
-                            let sp = self.window.convertPoint(toScreen: wp)
-                            r["drag_" + key] = [Int(sp.x), Int(primaryH - sp.y)]
-                        }
-                    }
-                }
                 self.snapshot("shot-light.png") {
                     // 5) 위쪽 막대의 버튼이 눌리는지 (신호등 · 끌기 영역이 가로막지 않는지) → 다크 화면 저장
                     self.evalJS("(()=>{const b=document.querySelector('[data-theme-pick=\"dark\"]').getBoundingClientRect();return [b.left+b.width/2,b.top+b.height/2]})()") { v in
@@ -980,12 +967,43 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
                         QLPreviewPanel.shared()?.orderOut(nil)
                         self.js("document.querySelector('[data-theme-pick=\"system\"]').click()")
                         try? FileManager.default.removeItem(at: tmpDir)
-                        try? jsonString(res).write(to: Paths.file("selftest.json"), atomically: true, encoding: .utf8)
-                        Log.write("자체 시험 결과: \(jsonString(res))")
+                        self.selftestPhotoDrag(res) { res in
+                            try? jsonString(res).write(to: Paths.file("selftest.json"), atomically: true, encoding: .utf8)
+                            Log.write("자체 시험 결과: \(jsonString(res))")
+                        }
                     }
                 }
             }
         }
+    }
+
+    // 8) 사진(png)을 찾아 카드에 썸네일 그림이 나오면, 그 카드 · 첫 '보낼 곳'의 화면 위치를 남겨요 (smoke N1 이 그 카드를 끌어 놓아 봐요)
+    func selftestPhotoDrag(_ r: [String: Any], done: @escaping ([String: Any]) -> Void) {
+        var res = r
+        js("setExts(['png'], { search: false }); runSearch();")
+        var tries = 0
+        func poll() {
+            evalJS("!!document.querySelector('#tbody .row .thumb img')") { v in
+                let ok = (v as? Bool) ?? ((v as? NSNumber)?.boolValue ?? false)
+                tries += 1
+                if !ok && tries < 24 { self.after(0.5) { poll() }; return }
+                res["photoThumb"] = ok
+                self.evalJS("(()=>{const c=(el)=>{if(!el)return null;const b=el.getBoundingClientRect();return [b.left+b.width/2,b.top+b.height/2]};const im=document.querySelector('#tbody .row .thumb img');return JSON.stringify({from:c(im?im.closest('.thumb'):document.querySelector('#tbody .row')),to:c(document.querySelector('[data-dest]'))})})()") { v in
+                    if let str = v as? String, let d = str.data(using: .utf8), let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any] {
+                        let primaryH = NSScreen.screens.first?.frame.height ?? 0
+                        for key in ["from", "to"] {
+                            guard let a = o[key] as? [NSNumber], a.count == 2 else { continue }
+                            let vp = NSPoint(x: a[0].doubleValue, y: self.web.isFlipped ? a[1].doubleValue : Double(self.web.bounds.height) - a[1].doubleValue)
+                            let wp = self.web.convert(vp, to: nil)
+                            let sp = self.window.convertPoint(toScreen: wp)
+                            res["drag_" + key] = [Int(sp.x), Int(primaryH - sp.y)]
+                        }
+                    }
+                    done(res)
+                }
+            }
+        }
+        after(1.0) { poll() }
     }
 
     func click(at p: NSPoint) {

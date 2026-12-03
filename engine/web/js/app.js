@@ -388,6 +388,7 @@ function destMenu(i, el) {
 // ---------------------------------------------------------------- 결과를 끌어서 옮기기 (맥 앱)
 // 고른 줄을 누른 채 움직이면 맥 앱에 '끌기 시작'을 알려요. 그다음은 macOS 가 해요: Finder · 데스크탑에 놓으면 그쪽 규칙대로
 // (같은 디스크 = 이동, 다른 디스크 = 복사, ⌥ = 복사). 이 창의 '보낼 곳'이나 결과의 폴더 위에 놓으면 이 앱이 옮겨요(⌥ = 복사).
+// 카드의 사진 썸네일 · 미리보기 그림은 WebKit 이 '그림 끌기'로 가로채지 않게 막아요 (안 막으면 진짜 파일 대신 작은 미리보기 그림이 끌려가요).
 let dragPress = null;
 $('#tbody').addEventListener('mousedown', (e) => {
   if (!NATIVE || e.button !== 0 || e.shiftKey || e.metaKey) return;
@@ -395,6 +396,13 @@ $('#tbody').addEventListener('mousedown', (e) => {
   if (!row) return;
   dragPress = { x: e.clientX, y: e.clientY, i: +row.dataset.i };
 });
+// 오른쪽 미리보기 그림을 끌어도 그 파일이 끌려요 (그냥 누르면 지금처럼 크게 보기)
+$('#pv').addEventListener('mousedown', (e) => {
+  if (!NATIVE || e.button !== 0 || !e.target.closest('#pvMedia') || S.sel.size !== 1) return;
+  const it = S.items.find((x) => S.sel.has(x.path));
+  if (it) dragPress = { x: e.clientX, y: e.clientY, i: S.items.indexOf(it) };
+});
+document.addEventListener('dragstart', (e) => { if (e.target.closest && e.target.closest('#tbody, #pv')) e.preventDefault(); }, true);
 document.addEventListener('mousemove', (e) => {
   if (!dragPress || !(e.buttons & 1)) { dragPress = null; return; }
   if (Math.hypot(e.clientX - dragPress.x, e.clientY - dragPress.y) < 5) return;
@@ -903,7 +911,7 @@ function thumbHTML(it, i) {
   const k = it.isDir && it.kind === 'folder' ? 'folder' : (THUMB_KIND[it.kind] || 'code');
   const e = it.isDir && it.kind === 'folder' ? '폴더' : (it.ext || '?').toUpperCase().slice(0, 5);
   const got = thumbs.cache.get(it.path);
-  const img = got && got !== 'x' ? `<img alt="" src="${got}">` : '';
+  const img = got && got !== 'x' ? `<img alt="" draggable="false" src="${got}">` : '';
   const want = !got && wantThumb(it) ? ` data-thumb="${i}"` : '';
   return `<span class="thumb k-${k}"${want}><svg aria-hidden="true" viewBox="0 0 64 64"><use href="#art-${k}"/></svg>${img}<span class="xb">${esc(e)}</span></span>`;
 }
@@ -949,7 +957,7 @@ const thumbs = {
         if (u !== 'x') URL.revokeObjectURL(u);
         this.cache.delete(old);
       }
-      if (el.isConnected) { const img = new Image(); img.alt = ''; img.src = url; el.insertBefore(img, el.querySelector('.xb')); el.removeAttribute('data-thumb'); }
+      if (el.isConnected) { const img = new Image(); img.alt = ''; img.draggable = false; img.src = url; el.insertBefore(img, el.querySelector('.xb')); el.removeAttribute('data-thumb'); }
     } catch (e) {
       if (e.name !== 'AbortError') this.cache.set(it.path, 'x');
     } finally {
@@ -1469,6 +1477,7 @@ function bigTile(el, it, sub) {
 function tryThumb(el, it, seq, fallbackSub) {
   const img = new Image();
   img.alt = '';
+  img.draggable = false;
   img.onload = () => { if (seq === pvSeq) { el.className = 'media'; el.innerHTML = ''; el.appendChild(img); } };
   img.onerror = () => { if (seq === pvSeq) bigTile(el, it, fallbackSub); };
   img.src = thumbURL(it.path);

@@ -66,7 +66,7 @@ APID=$(app_pid); EPPID=$(get /api/ping | js "d['ppid']"); EPID=$(eng_pid)
 check "A3 엔진이 FINDEROAD 앱의 자식 (앱 $APID · 엔진 $EPID 의 부모 $EPPID)" test -n "$APID" -a "$EPPID" = "$APID"
 check "A4 엔진은 하나만 (지금 $(pgrep -x finderoad-engine | wc -l | tr -d ' ')개)" test "$(pgrep -x finderoad-engine | wc -l | tr -d ' ')" = "1"
 snap "A 실행 중"
-for _ in $(seq 1 60); do [ -s "$SUP/selftest.json" ] && break; sleep 0.5; done
+for _ in $(seq 1 90); do [ -s "$SUP/selftest.json" ] && break; sleep 0.5; done
 cp "$SUP/selftest.json" "$OUT/selftest.json" 2>/dev/null
 ST="$(cat "$SUP/selftest.json" 2>/dev/null || echo '{}')"
 stj() { echo "$ST" | js "$1"; }
@@ -81,27 +81,23 @@ check "S8 동영상 분류 버튼으로 찾은 결과가 화면에 나옴 ($(stj
 sleep 1
 screencapture -x "$OUT/shot-screen.png"
 
-echo "▶ N. 결과를 끌어서 '보낼 곳'에 놓기 (⌥ = 복사)"
+echo "▶ N. 사진 카드(썸네일 그림이 보이는 칸)를 끌어서 '보낼 곳'에 놓기 (⌥ = 복사)"
+check "S9 사진 카드에 썸네일 그림이 나옴" test "$(stj "d.get('photoThumb')")" = "True"
 DF=$(stj "' '.join(map(str, (d.get('drag_from') or []) + (d.get('drag_to') or [])))")
-VIDS="드론.mp4 제주여행_브이로그.mp4 회의녹화.MOV"
 if [ "$(echo "$DF" | wc -w | tr -d ' ')" = "4" ]; then
   osascript -e 'tell application "FINDEROAD" to activate' >/dev/null 2>&1; sleep 1
   DROP=$(swift "$ROOT/scripts/drag-file-test.swift" $DF 2>&1 | tail -1)
-  GOT=""; for _ in $(seq 1 20); do GOT=$(python3 -c "import os,sys,unicodedata as u;print(' '.join(sorted(u.normalize('NFC',f) for f in os.listdir(sys.argv[1]) if f.lower().endswith(('.mp4','.mov')))))" "$D"); [ -n "$GOT" ] && break; sleep 0.5; done
+  for _ in $(seq 1 20); do [ -f "$D/아이콘.png" ] && break; sleep 0.5; done
   screencapture -x "$OUT/shot-dragdrop.png"
   tail -5 "$SUP/launcher.log" > "$OUT/drag-file-log.txt"
-  if [ -n "$GOT" ]; then
-    LEFT=$(python3 -c "import os,sys;print(sum(1 for r,d,f in os.walk(sys.argv[1]) for x in f if x.lower().endswith(('.mp4','.mov')) and not x.startswith('.')))" "$T")
-    if [ "$LEFT" = "3" ]; then pass "N1 끌어서 보낼 곳에 놓으면 복사됨 (⌥ · $GOT)"
-    else
-      pass "N1 끌어서 보낼 곳에 놓으면 옮겨짐 ($GOT · ⌥ 는 빌드 서버가 전달하지 않음)"
-      for f in "$D"/*.mp4 "$D"/*.MOV; do [ -e "$f" ] || continue; B=$(basename "$f"); case "$B" in 드론*) mv "$f" "$T/영상/깊은/폴더/";; *) mv "$f" "$T/영상/";; esac; done
+  if [ -f "$D/아이콘.png" ]; then
+    if [ -f "$T/사진/아이콘.png" ]; then pass "N1 사진 카드를 끌어 놓으면 진짜 파일이 복사됨 (⌥)"; rm -f "$D/아이콘.png"
+    else pass "N1 사진 카드를 끌어 놓으면 진짜 파일이 옮겨짐 (⌥ 는 빌드 서버가 전달하지 않음)"; mv "$D/아이콘.png" "$T/사진/아이콘.png"
     fi
-    rm -f "$D"/*.mp4 "$D"/*.MOV
   elif grep -q "결과 끌기 시작" "$SUP/launcher.log"; then
     fail "N1 끌기는 시작했지만 보낼 곳에 놓이지 않음 ($DROP · $(tr '\n' ' ' < "$OUT/drag-file-log.txt"))"
   else
-    echo "INFO  N1 끌기를 확인하지 못함 ($DROP) — 빌드 서버가 마우스 흉내를 막았을 수 있어요" | tee -a "$RES"
+    fail "N1 사진 카드를 눌러 끌었는데 파일 끌기가 시작되지 않음 ($DROP · $(tr '\n' ' ' < "$OUT/drag-file-log.txt"))"
   fi
 else
   fail "N1 끌기 시험 위치를 못 받음 ($DF)"

@@ -288,7 +288,7 @@ body.mode-start .prog, body.mode-start .work { display: none !important; }
 .thumb.k-doc { background: var(--k-doc); } .thumb.k-video { background: var(--k-video); } .thumb.k-image { background: var(--k-image); }
 .thumb.k-audio { background: var(--k-audio); } .thumb.k-archive { background: var(--k-archive); } .thumb.k-folder { background: var(--k-folder); }
 .thumb svg { width: 64px; height: 64px; }
-.thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.thumb img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none; -webkit-user-drag: none; }
 .thumb.k-doc img, .thumb.k-code img { object-fit: contain; padding: 8px; background: inherit; }
 .thumb .xb { position: absolute; right: 6px; bottom: 6px; padding: 1px 6px; border-radius: 6px; font-size: 9px; font-weight: 800; color: #FFFFFF; background: var(--k-code-i); z-index: 1; }
 :root[data-theme="dark"] .thumb .xb { color: #0D110F; }
@@ -469,3 +469,6 @@ body.drop-on .dest { border-style: solid; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }
+
+/* 결과 · 미리보기의 그림은 WebKit 그림 끌기 대신 진짜 파일 끌기로 (app.js dragPress) */
+#tbody img, #pv .media img, #pv .media video { -webkit-user-drag: none; }
