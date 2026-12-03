@@ -1,0 +1,2 @@
+2ef3fb92a03228e4e24eca197b40e9fcd594830c04cdcd107a6130a330579480  /Users/runner/work/FINDEROAD/FINDEROAD/ci-out/FINDEROAD-2.0.3.zip
+a3e02ec5f41a096876f1e4d1a912616cd3faec404ec62ce31f7dda225b6ffadb  /Users/runner/work/FINDEROAD/FINDEROAD/ci-out/FINDEROAD-first-install.zip

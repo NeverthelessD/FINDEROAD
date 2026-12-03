@@ -1,0 +1,7 @@
+--- A 실행 중
+ 2590     1 S    /Applications/FINDEROAD.app/Contents/MacOS/FINDEROAD
+ 2601  2590 S    /Applications/FINDEROAD.app/Contents/Resources/finderoad-engine
+--- G 종료 뒤
+--- H 실행 중
+ 3789     1 S    /Applications/FINDEROAD.app/Contents/MacOS/FINDEROAD
+ 3794  3789 S    /Applications/FINDEROAD.app/Contents/Resources/finderoad-engine

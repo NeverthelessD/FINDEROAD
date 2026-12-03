@@ -1,0 +1,5 @@
+12-03 07:06:20 [앱 2590] 엔진 준비됨 (127.0.0.1:49169)
+12-03 07:06:31 [앱 2590] 자체 시험 결과: {"trash":true,"keyToPage":true,"keyRaw":"KeyC+m","headerClickRaw":"dark|true","dragViews":2,"pasteboard":true,"drag_from":[147,303],"headerClick":true,"version":"2.0.3","photoThumb":true,"drag_to":[281,644],"quicklook":true,"trafficLightCentered":true,"videoRows":3,"trafficLightTop":18}
+12-03 07:06:40 [앱 2590] 결과 끌기 시작 1개
+12-03 07:06:46 [앱 2590] 결과를 앱 안에 놓음 1개 · 복사
+12-03 07:06:46 [앱 2590] 결과 끌기 끝: inside
